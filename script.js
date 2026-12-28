@@ -210,7 +210,73 @@ export class App {
       err.textContent = result.ok ? `Recorded as entry ${result.entry.seq}.` : result.reason;
     });
     on("#verify-log", "click", () => this.verifyLog());
+    on("#tamper-demo", "click", async () => {
+      const r = await this.desk.tamperDemo();
+      const el = document.querySelector("#log-check");
+      el.textContent = r.message;
+      el.dataset.state = r.ok ? "broken" : "";
+    });
+    on("#search-hits", "click", (e) => {
+      const b = e.target.closest("[data-cite]");
+      if (!b) return;
+      const field = document.querySelector("#note-form [name=citations]");
+      const have = field.value.split(/[\s,]+/).filter(Boolean);
+      if (!have.includes(b.dataset.cite)) field.value = [...have, b.dataset.cite].join(", ");
+      b.textContent = "Added";
+    });
   }
+
+  /**
+   * The severity band of a Wazuh rule level.
+   *
+   * :param level: The rule level, 0 to 15.
+   * :return: critical, high, medium or low.
+   */
+  static band(level) {
+    if (level >= 12) return "critical";
+    if (level >= 10) return "high";
+    if (level >= 7) return "medium";
+    return "low";
+  }
+
+  /**
+   * Put text into an element, with each mask token as a highlighted span.
+   *
+   * :param el: The element.
+   * :param text: Masked text, or the raw view.
+   * :param raw: Whether the text is the analyst's raw view.
+   */
+  static paintTokens(el, text, raw) {
+    if (!el) return;
+    const parts = [];
+    const re = /<(IP|USER|HOST|EMAIL)-\d+>/g;
+    let last = 0;
+    for (const m of text.matchAll(re)) {
+      parts.push(document.createTextNode(text.slice(last, m.index)));
+      const span = document.createElement("span");
+      span.className = `tok tok-${m[1].toLowerCase()}`;
+      span.textContent = m[0];
+      parts.push(span);
+      last = m.index + m[0].length;
+    }
+    parts.push(document.createTextNode(text.slice(last)));
+    el.replaceChildren(...parts);
+    el.dataset.raw = raw ? "yes" : "no";
+  }
+
+  /** The guard's rules, each with words that appear in its problem messages. */
+  static GUARD_RULES = [
+    ["Alert and rule ids match", /alert_id|rule_id/],
+    ["Summary is there", /summary/],
+    ["Every fact has a source", /evidence/],
+    ["MITRE ids are in the alert or a hit", /MITRE/],
+    ["Citations were returned by a search", /citation .* (was not returned|is not a KSOR)/],
+    ["A verdict stands on a citation", /without a handbook citation/],
+    ["Verdict, severity, confidence are valid", /verdict .* is not allowed|severity|confidence|escalate/],
+    ["A person makes the final decision", /final_decision_by/],
+    ["No raw IP or email left", /unmasked/],
+    ["Never claims the AI took an action", /claims the AI/],
+  ];
 
   /** Show the whole desk. Safe to call when the page lacks a panel. */
   render() {
@@ -235,7 +301,14 @@ export class App {
         for (const [cls, text] of [["id", q.alert_id], ["lvl", q.level ?? ""], ["desc", q.description], ["mitre", q.mitre_ids.join(" ")], ["status", q.status]]) {
           const td = document.createElement("td");
           td.className = cls;
-          td.textContent = text;
+          if (cls === "lvl") {
+            const pill = document.createElement("span");
+            pill.className = `sev sev-${App.band(Number(q.level) || 0)}`;
+            pill.textContent = `${text} ${App.band(Number(q.level) || 0)}`;
+            td.append(pill);
+          } else {
+            td.textContent = text;
+          }
           if (cls === "status") td.dataset.status = q.status;
           tr.append(td);
         }
@@ -249,7 +322,7 @@ export class App {
 
     const alert = this.selected ? this.desk.getAlert(this.selected) : null;
     set("#alert-title", alert?.ok ? `${alert.alert_id} · ${alert.masked_alert.rule?.description || ""}` : "No alert selected");
-    set("#alert-json", alert?.ok ? view(JSON.stringify(alert.masked_alert, null, 2)) : "");
+    App.paintTokens(document.querySelector("#alert-json"), alert?.ok ? view(JSON.stringify(alert.masked_alert, null, 2)) : "", this.showRaw);
     set("#alert-ips", alert?.ok ? Object.entries(alert.ip_context).map(([t, c]) => `${view(t)}: ${c}`).join("\n") || "No IP addresses." : "");
     set("#raw-label", this.showRaw ? "Showing raw values (only on your screen)" : "Showing the masked view the AI reads");
 
@@ -258,9 +331,29 @@ export class App {
     set("#note-status", draft ? `Guard: ${draft.status.toUpperCase()}` : "No note yet");
     const status = document.querySelector("#note-status");
     if (status) status.dataset.status = draft?.status || "none";
-    const problems = document.querySelector("#note-problems");
-    if (problems) problems.replaceChildren(...(draft?.problems || []).map((p) => Object.assign(document.createElement("li"), { textContent: p })));
-    set("#note-json", draft ? view(JSON.stringify(draft.note, null, 2)) : "");
+    const checks = document.querySelector("#guard-checks");
+    if (checks) {
+      const problems = draft?.problems || [];
+      checks.replaceChildren(...App.GUARD_RULES.map(([label, re]) => {
+        const li = document.createElement("li");
+        const hit = problems.filter((p) => re.test(p));
+        li.dataset.state = !draft ? "waiting" : hit.length ? "fail" : "pass";
+        li.textContent = hit.length ? `${label}: ${hit.join("; ")}` : label;
+        return li;
+      }));
+    }
+    App.paintTokens(document.querySelector("#note-json"), draft ? view(JSON.stringify(draft.note, null, 2)) : "", this.showRaw);
+    const stepper = document.querySelector("#stepper");
+    if (stepper && entry) {
+      const steps = [
+        ["Masked", true],
+        ["Researched", this.desk.searched.size > 0],
+        ["Note drafted", Boolean(draft)],
+        ["Guard passed", draft?.status === "accepted"],
+        ["Decided by a person", Boolean(entry.decision)],
+      ];
+      stepper.replaceChildren(...steps.map(([label, done]) => Object.assign(document.createElement("li"), { textContent: label, className: done ? "done" : "" })));
+    }
     set("#decision-line", entry?.decision ? `Decided: ${entry.decision.decision} by a human analyst at ${entry.decision.decided_at} (log entry ${entry.decision.seq}).` : "Not decided yet.");
 
     const hits = document.querySelector("#search-hits");
@@ -273,7 +366,12 @@ export class App {
         code.textContent = h.stable_id;
         const p = document.createElement("p");
         p.textContent = `${h.snippet.slice(0, 260)}…`;
-        li.append(b, document.createTextNode(" "), code, p);
+        const cite = document.createElement("button");
+        cite.type = "button";
+        cite.className = "ghost small";
+        cite.dataset.cite = h.stable_id;
+        cite.textContent = "Cite in my note";
+        li.append(b, document.createTextNode(" "), code, p, cite);
         return li;
       }));
     }
@@ -290,7 +388,11 @@ export class App {
         return tr;
       }));
     }
-    set("#log-check", state.case_log_check ? state.case_log_check.message : "Not checked yet.");
+    const chain = document.querySelector("#log-check");
+    if (chain && state.case_log_check) {
+      chain.textContent = state.case_log_check.message;
+      chain.dataset.state = state.case_log_check.ok ? "ok" : "broken";
+    }
   }
 }
 

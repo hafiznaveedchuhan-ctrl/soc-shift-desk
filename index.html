@@ -24,6 +24,13 @@
       <h1>The AI writes the triage note. A person makes the call.</h1>
       <p id="what-it-is">SOC Shift Desk is an open agentic website for security analysts. It masks each alert in your browser, so users, hosts and IP addresses reach the AI only as tokens such as &lt;USER-1&gt;. The AI cites the pages of a public SOC handbook, a deterministic guard blocks any note that cites a page it never found, names a MITRE technique with no source, leaks a raw address or claims it acted. Only you can record the final decision, in a hash-chained case log.</p>
       <p id="demo-note" class="note">Demo: the 12 alerts are made-up lab alerts with documentation IP addresses. Nothing here touches a real SIEM, blocks an account or contacts anyone. Your queue, notes and log live only in this tab and are gone when you close it.</p>
+      <ol class="pipeline" aria-label="How a note is made">
+        <li><span>1</span><b>Mask</b><small>code, in your browser</small></li>
+        <li><span>2</span><b>Research</b><small>AI searches the handbook</small></li>
+        <li><span>3</span><b>Draft</b><small>AI writes the note</small></li>
+        <li><span>4</span><b>Guard</b><small>code checks every claim</small></li>
+        <li><span>5</span><b>Decide</b><small>a person, logged</small></li>
+      </ol>
       <div class="stats" aria-label="Shift totals">
         <p><strong id="count-queue">0</strong> in queue</p>
         <p><strong id="count-new">0</strong> new</p>
@@ -51,6 +58,7 @@
 
     <section id="alert" aria-labelledby="alert-h">
       <h2 id="alert-h">2. Alert: <span id="alert-title">No alert selected</span></h2>
+      <ol id="stepper" class="stepper" aria-label="Progress of this alert"></ol>
       <label class="toggle"><input type="checkbox" id="raw-toggle"> Show raw values on my screen</label>
       <p id="raw-label" class="note">Showing the masked view the AI reads</p>
       <div class="grid2">
@@ -94,7 +102,7 @@
         </form>
         <div>
           <p id="note-status" class="badge" data-status="none">No note yet</p>
-          <ul id="note-problems" class="problems"></ul>
+          <ul id="guard-checks" class="checks" aria-label="Guard checks"></ul>
           <pre id="note-json" class="code small"></pre>
           <form id="decide-form" class="decide">
             <h3>Your decision</h3>
@@ -116,7 +124,8 @@
           <tbody id="log-body"></tbody>
         </table>
       </div>
-      <p><button type="button" id="verify-log">Check the chain</button> <span id="log-check">Not checked yet.</span></p>
+      <p class="row wrap-row"><button type="button" id="verify-log">Check the chain</button> <button type="button" id="tamper-demo" class="ghost">Try to tamper with a copy</button></p>
+      <p id="log-check" class="chain">Not checked yet.</p>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
