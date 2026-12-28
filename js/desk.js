@@ -351,6 +351,28 @@ export class Desk {
   }
 
   /**
+   * Show what tampering does: change one field of a copy of the log and check the copy.
+   * The real log is not touched.
+   *
+   * :return: A promise of {ok, message}.
+   */
+  async tamperDemo() {
+    if (!this.log.length) return { ok: false, message: "Record a decision first, then try to tamper with a copy of the log." };
+    const copy = this.log.map((r) => ({ ...r }));
+    const last = copy[copy.length - 1];
+    last.decision = last.decision === "FP" ? "TP" : "FP";
+    let prev = "0".repeat(64);
+    for (const record of copy) {
+      const { hash, ...body } = record;
+      if (body.prev_hash !== prev || (await Desk.sha256(Desk.canonical(body))) !== hash) {
+        return { ok: true, message: `Changed entry ${record.seq} of a copy from ${this.log[record.seq - 1].decision} to ${record.decision}: its hash no longer matches, so the chain breaks there. The real log is untouched.` };
+      }
+      prev = hash;
+    }
+    return { ok: false, message: "The copy still verified, which should not happen." };
+  }
+
+  /**
    * The raw view of a value, for the analyst's own screen only.
    *
    * :param text: Masked text.
