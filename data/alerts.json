@@ -1,0 +1,555 @@
+{
+ "note": "Made-up lab alerts. No real people, hosts or addresses.",
+ "alerts": [
+  {
+   "id": "EV-A001",
+   "timestamp": "2026-11-11T02:41:10Z",
+   "rule": {
+    "id": "60204",
+    "level": 10,
+    "description": "Multiple Windows Logon Failures",
+    "groups": [
+     "windows",
+     "authentication_failures"
+    ],
+    "mitre": {
+     "id": [
+      "T1110"
+     ]
+    }
+   },
+   "agent": {
+    "id": "001",
+    "name": "lab-ws01",
+    "ip": "10.10.20.15"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4625",
+      "computer": "lab-ws01.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T02:41:10Z"
+     },
+     "eventdata": {
+      "targetUserName": "alice",
+      "targetDomainName": "LAB",
+      "ipAddress": "203.0.113.45",
+      "logonType": "3",
+      "status": "0xc000006d",
+      "subStatus": "0xc000006a",
+      "workstationName": "LAB-KALI"
+     }
+    }
+   },
+   "full_log": "8 failed network logons (4625, Logon Type 3, 0xC000006A) for LAB\\alice from 203.0.113.45 in 4 minutes."
+  },
+  {
+   "id": "EV-A002",
+   "timestamp": "2026-11-11T03:05:44Z",
+   "rule": {
+    "id": "5763",
+    "level": 10,
+    "description": "sshd: brute force trying to get access to the system. Authentication failed.",
+    "groups": [
+     "syslog",
+     "sshd",
+     "authentication_failures"
+    ],
+    "mitre": {
+     "id": [
+      "T1110"
+     ]
+    }
+   },
+   "agent": {
+    "id": "004",
+    "name": "lab-srv02",
+    "ip": "192.168.56.20"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "sshd"
+   },
+   "location": "/var/log/auth.log",
+   "data": {
+    "srcip": "198.51.100.77",
+    "srcport": "40122",
+    "dstuser": "root"
+   },
+   "full_log": "Nov 11 03:05:44 lab-srv02 sshd[2211]: Failed password for root from 198.51.100.77 port 40122 ssh2"
+  },
+  {
+   "id": "EV-A003",
+   "timestamp": "2026-11-11T02:53:40Z",
+   "rule": {
+    "id": "60106",
+    "level": 3,
+    "description": "Windows Logon Success",
+    "groups": [
+     "windows",
+     "authentication_success"
+    ],
+    "mitre": {
+     "id": [
+      "T1078"
+     ]
+    }
+   },
+   "agent": {
+    "id": "001",
+    "name": "lab-ws01",
+    "ip": "10.10.20.15"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4624",
+      "computer": "lab-ws01.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T02:53:40Z"
+     },
+     "eventdata": {
+      "targetUserName": "alice",
+      "targetDomainName": "LAB",
+      "ipAddress": "203.0.113.45",
+      "logonType": "10",
+      "workstationName": "LAB-KALI"
+     }
+    }
+   },
+   "full_log": "Successful RemoteInteractive logon (Type 10) for LAB\\alice from 203.0.113.45."
+  },
+  {
+   "id": "EV-A005",
+   "timestamp": "2026-11-11T07:02:55Z",
+   "rule": {
+    "id": "60115",
+    "level": 9,
+    "description": "User account locked out (multiple login errors)",
+    "groups": [
+     "windows",
+     "account_changed"
+    ],
+    "mitre": {
+     "id": [
+      "T1110",
+      "T1531"
+     ]
+    }
+   },
+   "agent": {
+    "id": "007",
+    "name": "lab-dc01",
+    "ip": "10.10.10.5"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4740",
+      "computer": "lab-dc01.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T07:02:55Z"
+     },
+     "eventdata": {
+      "targetUserName": "dave",
+      "targetDomainName": "LAB",
+      "subjectUserName": "LAB-DC01$",
+      "callerComputerName": "LAB-WS03"
+     }
+    }
+   },
+   "full_log": "A user account was locked out: LAB\\dave, caller computer LAB-WS03."
+  },
+  {
+   "id": "EV-A007",
+   "timestamp": "2026-11-11T03:22:07Z",
+   "rule": {
+    "id": "60154",
+    "level": 12,
+    "description": "Administrators Group Changed",
+    "groups": [
+     "windows",
+     "group_changed"
+    ],
+    "mitre": {
+     "id": [
+      "T1484"
+     ]
+    }
+   },
+   "agent": {
+    "id": "002",
+    "name": "lab-ws02",
+    "ip": "10.10.20.16"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4732",
+      "computer": "lab-ws02.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T03:22:07Z"
+     },
+     "eventdata": {
+      "targetUserName": "Administrators",
+      "targetSid": "S-1-5-32-544",
+      "memberName": "-",
+      "memberSid": "S-1-5-21-1111-2222-3333-1145",
+      "subjectUserName": "alice",
+      "subjectDomainName": "LAB"
+     }
+    }
+   },
+   "full_log": "A member was added to a security-enabled local group: Administrators; member SID ...-1145; by LAB\\alice."
+  },
+  {
+   "id": "EV-A010",
+   "timestamp": "2026-11-11T03:09:51Z",
+   "rule": {
+    "id": "5902",
+    "level": 8,
+    "description": "New user added to the system.",
+    "groups": [
+     "syslog",
+     "adduser"
+    ],
+    "mitre": {
+     "id": [
+      "T1136"
+     ]
+    }
+   },
+   "agent": {
+    "id": "004",
+    "name": "lab-srv02",
+    "ip": "192.168.56.20"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "useradd"
+   },
+   "location": "/var/log/auth.log",
+   "data": {
+    "dstuser": "backupx",
+    "uid": "1007"
+   },
+   "full_log": "Nov 11 03:09:51 lab-srv02 useradd[3302]: new user: name=backupx, UID=1007, GID=1007, home=/home/backupx"
+  },
+  {
+   "id": "EV-A013",
+   "timestamp": "2026-11-11T03:01:12Z",
+   "rule": {
+    "id": "60117",
+    "level": 9,
+    "description": "Windows audit log was cleared",
+    "groups": [
+     "windows",
+     "logs_cleared"
+    ],
+    "mitre": {
+     "id": [
+      "T1070.004"
+     ]
+    }
+   },
+   "agent": {
+    "id": "001",
+    "name": "lab-ws01",
+    "ip": "10.10.20.15"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "1102",
+      "computer": "lab-ws01.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T03:01:12Z"
+     },
+     "eventdata": {},
+     "logFileCleared": {
+      "subjectUserName": "alice",
+      "subjectDomainName": "LAB"
+     }
+    }
+   },
+   "full_log": "The audit log was cleared. Subject: LAB\\alice on lab-ws01."
+  },
+  {
+   "id": "EV-A017",
+   "timestamp": "2026-11-11T04:12:03Z",
+   "rule": {
+    "id": "60204",
+    "level": 10,
+    "description": "Multiple Windows Logon Failures",
+    "groups": [
+     "windows",
+     "authentication_failures"
+    ],
+    "mitre": {
+     "id": [
+      "T1110"
+     ]
+    }
+   },
+   "agent": {
+    "id": "005",
+    "name": "lab-srv03",
+    "ip": "10.10.20.33"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4625",
+      "computer": "lab-srv03.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T04:12:03Z"
+     },
+     "eventdata": {
+      "targetUserName": "Administrator",
+      "targetDomainName": "LAB-SRV03",
+      "ipAddress": "203.0.113.61",
+      "logonType": "3",
+      "status": "0xc000006d",
+      "subStatus": "0xc000006a",
+      "workstationName": "-"
+     }
+    }
+   },
+   "full_log": "11 failed network logons for the built-in Administrator from 203.0.113.61 in 3 minutes."
+  },
+  {
+   "id": "EV-A021",
+   "timestamp": "2026-11-08T23:10:44Z",
+   "rule": {
+    "id": "67028",
+    "level": 3,
+    "description": "Special privileges assigned to new logon.",
+    "groups": [
+     "windows"
+    ],
+    "mitre": {
+     "id": [
+      "T1484"
+     ]
+    }
+   },
+   "agent": {
+    "id": "004",
+    "name": "lab-srv02",
+    "ip": "192.168.56.20"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4672",
+      "computer": "lab-srv02.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-08T23:10:44Z"
+     },
+     "eventdata": {
+      "subjectUserName": "adm-frank",
+      "subjectDomainName": "LAB",
+      "privilegeList": "SeDebugPrivilege SeTakeOwnershipPrivilege"
+     }
+    }
+   },
+   "full_log": "Special privileges assigned to new logon: LAB\\adm-frank."
+  },
+  {
+   "id": "EV-A025",
+   "timestamp": "2026-11-11T08:03:17Z",
+   "rule": {
+    "id": "60122",
+    "level": 5,
+    "description": "Logon Failure - Unknown user or bad password",
+    "groups": [
+     "windows",
+     "authentication_failed"
+    ],
+    "mitre": {
+     "id": [
+      "T1531"
+     ]
+    }
+   },
+   "agent": {
+    "id": "002",
+    "name": "lab-ws02",
+    "ip": "10.10.20.16"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4625",
+      "computer": "lab-ws02.lab.local",
+      "channel": "Security",
+      "providerName": "Microsoft-Windows-Security-Auditing",
+      "systemTime": "2026-11-11T08:03:17Z"
+     },
+     "eventdata": {
+      "targetUserName": "carol",
+      "targetDomainName": "LAB",
+      "ipAddress": "-",
+      "logonType": "2",
+      "status": "0xc000006d",
+      "subStatus": "0xc000006a",
+      "workstationName": "LAB-WS02"
+     }
+    }
+   },
+   "full_log": "Interactive logon failure (Type 2, bad password) for LAB\\carol at her workstation."
+  },
+  {
+   "id": "EV-A030",
+   "timestamp": "2026-11-10T20:41:50Z",
+   "rule": {
+    "id": "5712",
+    "level": 10,
+    "description": "sshd: brute force trying to get access to the system. Non existent user.",
+    "groups": [
+     "syslog",
+     "sshd",
+     "authentication_failures"
+    ],
+    "mitre": {
+     "id": [
+      "T1110"
+     ]
+    }
+   },
+   "agent": {
+    "id": "010",
+    "name": "lab-web01",
+    "ip": "10.10.40.10"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "sshd"
+   },
+   "location": "/var/log/auth.log",
+   "data": {
+    "srcip": "10.10.50.5",
+    "srcport": "41877",
+    "srcuser": "admin"
+   },
+   "full_log": "Nov 10 20:41:50 lab-web01 sshd[2002]: Invalid user admin from 10.10.50.5 port 41877"
+  },
+  {
+   "id": "EV-A033",
+   "timestamp": "2026-11-11T03:30:18Z",
+   "rule": {
+    "id": "91809",
+    "level": 10,
+    "description": "Powershell script may be using Base64 decoding method",
+    "groups": [
+     "windows",
+     "powershell"
+    ],
+    "mitre": {
+     "id": [
+      "T1140"
+     ]
+    }
+   },
+   "agent": {
+    "id": "002",
+    "name": "lab-ws02",
+    "ip": "10.10.20.16"
+   },
+   "manager": {
+    "name": "lab-wazuh"
+   },
+   "decoder": {
+    "name": "windows_eventchannel"
+   },
+   "location": "EventChannel",
+   "data": {
+    "win": {
+     "system": {
+      "eventID": "4104",
+      "computer": "lab-ws02.lab.local",
+      "channel": "Microsoft-Windows-PowerShell/Operational",
+      "providerName": "Microsoft-Windows-PowerShell",
+      "systemTime": "2026-11-11T03:30:18Z"
+     },
+     "eventdata": {
+      "scriptBlockText": "$s=[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('SUVYIChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQp')); iex $s",
+      "scriptBlockId": "7d1c2f0e-0000-4000-8000-000000000033",
+      "path": ""
+     }
+    }
+   },
+   "full_log": "Creating Scriptblock text (1 of 1): FromBase64String(...) followed by iex, run by LAB\\alice."
+  }
+ ]
+}
