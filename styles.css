@@ -144,7 +144,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   --ns-border: #2a3b55;
   --ns-panelbg: #111d31;
   --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
+  --ns-muted: #9fb0c6;
 }
 
 .assistant-panels {
@@ -223,3 +223,15 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dd { margin-bottom: 8px; }
 }
 .code:empty { display:none; }
+
+/* Dark overrides for the assistant panel */
+#agent-app .ns-msg.bot { background: #16253d; color: var(--ink); border-color: #2a3b55; }
+#agent-app .ns-anode, #agent-app .ns-tbox.agent, #agent-app .ns-modal-card { background: #0f1b2e; color: var(--ink); border-color: #2a3b55; }
+#agent-app .ns-pill { background: rgba(167,139,250,.18); color: #ddd6fe; }
+#agent-app .ns-consent { background: rgba(251,191,36,.1); color: var(--ink); }
+#agent-app .ns-w-choice:disabled:hover { background: #16253d; }
+#agent-app input, #agent-app select, #agent-app textarea { background: #050a12; color: var(--ink); }
+#agent-app button { margin-top: 0; }
+#agent-app a, #agent-app a span { color: var(--cyan); }
+#agent-app .ns-hint.warn { color: #fbbf24; }
+#agent-app .ns-llmbadge.error { color: #fecaca; background: rgba(248,113,113,.18); }
