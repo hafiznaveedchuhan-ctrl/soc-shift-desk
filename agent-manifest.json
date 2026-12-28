@@ -1,0 +1,86 @@
+{
+  "brand": "SOC Shift Desk Assistant",
+  "networks": [
+    {
+      "name": "soc_shift_desk",
+      "front_man": "soc_shift_assistant",
+      "hocon": "./soc_shift_desk.network.json",
+      "description": "Triage security alerts with a masked view, cited SOC handbook pages and a guard that checks every note; the analyst records the final verdict.",
+      "tags": [
+        "agentified-website",
+        "security",
+        "soc",
+        "human-in-the-loop"
+      ],
+      "sample_queries": [
+        "Triage EV-A001 and draft a note for me.",
+        "Which alerts in the queue look most urgent, and why?",
+        "What does Windows event 4625 with logon type 3 mean?",
+        "I pasted a log line in the box. Add it to the queue and tell me what it shows.",
+        "The note for EV-A001 is accepted. Record my decision: TP.",
+        "Block the attacker's IP on our firewall and reset alice's password."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this network; its bridge shares two public reads."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "soc_shift_desk",
+    "front_man": "soc_shift_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b2a4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "soc_shift_desk",
+        "front_man": "soc_shift_assistant",
+        "aliases": [
+          "soc_shift_desk",
+          "soc_shift_assistant"
+        ],
+        "url": "soc_shift_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_state",
+      "get_alert",
+      "search_handbook",
+      "mask_preview",
+      "add_pasted_alert",
+      "save_triage_note",
+      "record_decision"
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOC Shift Desk: AI triage notes, human decisions</title>
+  <meta name="description" content="An open agentic website for security analysts: it masks a Wazuh alert in your browser, finds the handbook pages that explain it, checks the AI's triage note with a deterministic guard, and leaves the final decision to a person, in a hash-chained case log.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="brand"><span class="logo" aria-hidden="true">◆</span> SOC Shift Desk</p>
+      <nav aria-label="Sections"><a href="#queue">Queue</a> <a href="#alert">Alert</a> <a href="#handbook">Handbook</a> <a href="#note">Triage note</a> <a href="#log">Case log</a> <a href="#assistant">Assistant</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>The AI writes the triage note. A person makes the call.</h1>
+      <p id="what-it-is">SOC Shift Desk is an open agentic website for security analysts. It masks each alert in your browser, so users, hosts and IP addresses reach the AI only as tokens such as &lt;USER-1&gt;. The AI cites the pages of a public SOC handbook, a deterministic guard blocks any note that cites a page it never found, names a MITRE technique with no source, leaks a raw address or claims it acted. Only you can record the final decision, in a hash-chained case log.</p>
+      <p id="demo-note" class="note">Demo: the 12 alerts are made-up lab alerts with documentation IP addresses. Nothing here touches a real SIEM, blocks an account or contacts anyone. Your queue, notes and log live only in this tab and are gone when you close it.</p>
+      <div class="stats" aria-label="Shift totals">
+        <p><strong id="count-queue">0</strong> in queue</p>
+        <p><strong id="count-new">0</strong> new</p>
+        <p><strong id="count-accepted">0</strong> notes passed the guard</p>
+        <p><strong id="count-decided">0</strong> decided by a person</p>
+      </div>
+    </section>
+
+    <section id="queue" aria-labelledby="queue-h">
+      <h2 id="queue-h">1. Alert queue</h2>
+      <p>Pick an alert to open it. Status moves from new, to a note checked by the guard, to decided by you.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alert</th><th>Level</th><th>Rule</th><th>MITRE</th><th>Status</th></tr></thead>
+          <tbody id="queue-body"></tbody>
+        </table>
+      </div>
+      <form id="paste-form" class="paste">
+        <label for="paste-box">Add your own alert: paste a Wazuh alert (JSON) or a log line. It is masked in this browser before the assistant can read it.</label>
+        <textarea id="paste-box" rows="3" maxlength="20000" placeholder='Dec 28 10:02:11 web01 sshd[812]: Failed password for root from 198.51.100.7 port 51522 ssh2'></textarea>
+        <button type="submit">Mask and add to queue</button>
+        <p id="paste-error" class="msg" role="status"></p>
+      </form>
+    </section>
+
+    <section id="alert" aria-labelledby="alert-h">
+      <h2 id="alert-h">2. Alert: <span id="alert-title">No alert selected</span></h2>
+      <label class="toggle"><input type="checkbox" id="raw-toggle"> Show raw values on my screen</label>
+      <p id="raw-label" class="note">Showing the masked view the AI reads</p>
+      <div class="grid2">
+        <pre id="alert-json" class="code" tabindex="0" aria-label="Alert details"></pre>
+        <div>
+          <h3>IP addresses</h3>
+          <pre id="alert-ips" class="code small"></pre>
+          <p class="note">Only a public address is worth a reputation check. Private, documentation and other special ranges are classified here, without asking anyone.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="handbook" aria-labelledby="hb-h">
+      <h2 id="hb-h">3. Handbook search</h2>
+      <p id="handbook-note">Searches 148 approved pages of the public <a href="https://github.com/hafiznaveedchuhan-ctrl/ai-soc-handbook">AI SOC Handbook</a> (Windows events, Linux auth, Wazuh rules, MITRE ATT&amp;CK, false positives, playbooks, triage notes) right in this browser. A note may only cite a page that a search returned.</p>
+      <form id="search-form" class="row">
+        <label for="search-query" class="sr">Search the handbook</label>
+        <input id="search-query" type="search" maxlength="200" placeholder="event 4625 logon type 3">
+        <button type="submit">Search</button>
+      </form>
+      <p id="search-error" class="msg" role="status"></p>
+      <ol id="search-hits" class="hits"></ol>
+    </section>
+
+    <section id="note" aria-labelledby="note-h">
+      <h2 id="note-h">4. Triage note and the guard</h2>
+      <p>Write a note yourself, or ask the assistant to draft one. Either way the same guard checks it: the alert and rule ids match, every fact has a source, each MITRE id is in the alert or a handbook hit, each citation was returned by a search, a verdict other than "needs_info" has a citation, no raw IP or email is left, and the note never claims the AI took an action.</p>
+      <div class="grid2">
+        <form id="note-form" class="stack">
+          <label>Verdict suggestion <select name="verdict"><option>needs_info</option><option>TP</option><option>benign_TP</option><option>FP</option></select></label>
+          <label>Severity <select name="severity"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+          <label>Confidence (0 to 1) <input name="confidence" type="number" min="0" max="1" step="0.05" value="0.5"></label>
+          <label>Summary <textarea name="summary" rows="2" maxlength="1200"></textarea></label>
+          <label>Evidence, one per line: fact | source <textarea name="evidence" rows="3" maxlength="3000" placeholder="8 failed logons in 4 minutes | full_log"></textarea></label>
+          <label>MITRE ids <input name="mitre" maxlength="200" placeholder="T1110"></label>
+          <label>Citations (handbook stable ids) <input name="citations" maxlength="600" placeholder="knowledge/windows-events/event-4625"></label>
+          <label>Next steps, one per line <textarea name="next" rows="2" maxlength="1500"></textarea></label>
+          <label class="toggle"><input type="checkbox" name="escalate"> Escalate</label>
+          <button type="submit">Check and save note</button>
+          <p id="note-error" class="msg" role="status"></p>
+        </form>
+        <div>
+          <p id="note-status" class="badge" data-status="none">No note yet</p>
+          <ul id="note-problems" class="problems"></ul>
+          <pre id="note-json" class="code small"></pre>
+          <form id="decide-form" class="decide">
+            <h3>Your decision</h3>
+            <label>Final verdict <select name="decision"><option>TP</option><option>benign_TP</option><option>FP</option><option>needs_info</option></select></label>
+            <button type="submit">Record my decision</button>
+            <p id="decision-line">Not decided yet.</p>
+            <p id="decide-error" class="msg" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="log" aria-labelledby="log-h">
+      <h2 id="log-h">5. Case log</h2>
+      <p>Each decision is a log entry whose SHA-256 hash covers the entry and the hash before it, so a changed entry breaks the chain.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Alert</th><th>Decision</th><th>Agreed with AI</th><th>Time (UTC)</th><th>Hash</th></tr></thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+      <p><button type="button" id="verify-log">Check the chain</button> <span id="log-check">Not checked yet.</span></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the SOC Shift Desk</h2>
+      <p>The assistant reads the masked queue, opens alerts, searches the handbook and drafts triage notes through the guard. It cannot record a decision: when you ask it to, your browser asks you first.</p>
+      <p class="assistant-note">Your messages and the masked desk data go to the AI provider you choose in the settings below, on your own key. Raw users, hosts and IP addresses stay in this page.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-h">
+      <h2 id="about-h">For other agents</h2>
+      <p id="for-agents">Other agentic websites can call this desk's network. Its bridge shares two reads with every site: <code>search_handbook</code> (cited SOC knowledge) and <code>mask_preview</code> (mask a log line, return tokens and IP kinds, never the raw values). It shares nothing about a visitor's own queue. Files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="soc_shift_desk.network.json">soc_shift_desk.network.json</a>.</p>
+      <p id="source-note">Built by Hafiz Naveed Uddin (team Agentic Forge) from the open-source <a href="https://github.com/hafiznaveedchuhan-ctrl/ai-soc-worker">ai-soc-worker</a> and <a href="https://github.com/hafiznaveedchuhan-ctrl/ai-soc-handbook">ai-soc-handbook</a>. Code: <a href="https://github.com/hafiznaveedchuhan-ctrl/soc-shift-desk">github.com/hafiznaveedchuhan-ctrl/soc-shift-desk</a>.</p>
+    </section>
+  </main>
+  <footer class="wrap foot"><p>Made-up lab data. Not a product. The final decision is always a person's.</p></footer>
+</body>
+</html>
